@@ -1,0 +1,53 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pomodoro Timer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="timer">
+        <h1>Таймер</h1>
+
+        <div class="modes">
+            <button id="pomodoroBtn">Pomodoro</button>
+            <button id="freeBtn">Свободный таймер</button>
+        </div>
+
+        <h2 id="phase">Работа</h2>
+
+        <div id="display">25:00</div>
+
+        <p id="cycles">Завершено циклов: 0</p>
+
+        <div id="settings">
+            <label>
+                Работа (минуты):
+                <input type="number" id="workTime" min="1" max="60" value="25">
+            </label>
+
+            <label>
+                Короткий перерыв:
+                <input type="number" id="shortTime" min="1" max="30" value="5">
+            </label>
+
+            <label>
+                Длинный перерыв:
+                <input type="number" id="longTime" min="1" max="30" value="15">
+            </label>
+        </div>
+
+        <div class="controls">
+            <button id="startButton">Старт</button>
+            <button id="pauseButton">Пауза</button>
+            <button id="resetButton">Сброс</button>
+            <button id="skipButton">Пропустить фазу</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
