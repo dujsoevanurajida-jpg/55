@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Крестики-нолики · ПМ.03</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --bg: #f4f5f0;
+    --card: #ffffff;
+    --cell: #f0f4f2;
+    --line: #d4dfda;
+    --ink: #13252c;
+    --muted: #526870;
+    --accent: #047857;
+    --x: #047857;
+    --o: #c2410c;
+    --win: #d1fae5;
+  }
+  body.dark {
+    --bg: #0b1118;
+    --card: #121c27;
+    --cell: #172433;
+    --line: #27394c;
+    --ink: #eaf2f8;
+    --muted: #98aec2;
+    --accent: #34d399;
+    --x: #34d399;
+    --o: #fb923c;
+    --win: #144335;
+    color-scheme: dark;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 20px 14px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 "Inter", "Segoe UI", system-ui, sans-serif;
+  }
+  .wrap { width: 100%; max-width: 400px; }
+  .back {
+    display: inline-block;
+    margin-bottom: 10px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .back:hover { color: var(--accent); }
+  main {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12);
+  }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  #status {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 4px 0 8px;
+  }
+  #score {
+    font-size: 14.5px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 0 auto 18px;
+    max-width: 300px;
+  }
+  .cell {
+    aspect-ratio: 1;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--cell);
+    color: var(--ink);
+    font: 800 44px/1 system-ui, sans-serif;
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .cell:hover:not(:disabled) { border-color: var(--accent); transform: scale(1.02); }
+  .cell:disabled { cursor: default; }
+  .cell.x { color: var(--x); }
+  .cell.o { color: var(--o); }
+  .cell.win { background: var(--win); border-color: var(--accent); }
+  .controls {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .btn {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--cell);
+    color: var(--ink);
+    font: 600 14px/1.3 inherit;
+    padding: 9px 14px;
+    cursor: pointer;
+  }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #05261d;
+  }
+  body:not(.dark) .btn.primary { color: #ffffff; }
+  .btn:hover { border-color: var(--accent); }
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    font-size: 13.5px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  footer label { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Все разделы ПМ.03</a>
+  <main>
+    <h1>Крестики-нолики</h1>
+    <div id="status" aria-live="polite">Ходит: X</div>
+    <div id="score">Счёт — X: 0 · O: 0 · Ничьи: 0</div>
+
+    <div class="board" id="board"></div>
+
+    <div class="controls">
+      <button class="btn primary" id="newGame" type="button">Новая игра</button>
+      <button class="btn" id="resetScore" type="button">Сбросить счёт</button>
+    </div>
+
+    <footer>
+      <span>Автор — Дуйшоева Нурайида, группа 419</span>
+      <label><input id="theme" type="checkbox"> Тёмная тема</label>
+    </footer>
+  </main>
+</div>
+
+<script>
+const LINES = [
+  [0, 1, 2], [3, 4, 5], [6, 7, 8],
+  [0, 3, 6], [1, 4, 7], [2, 5, 8],
+  [0, 4, 8], [2, 4, 6]
+];
+
+let cells = Array(9).fill('');
+let xTurn = true;
+let winLine = null;
+let winner = null;
+const score = { X: 0, O: 0, draw: 0 };
+
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+const scoreEl = document.getElementById('score');
+
+function render() {
+  boardEl.innerHTML = '';
+  cells.forEach((val, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cell' + (val ? ' ' + val.toLowerCase() : '') + (winLine && winLine.includes(i) ? ' win' : '');
+    btn.textContent = val;
+    btn.disabled = Boolean(val) || Boolean(winner);
+    btn.onclick = () => move(i);
+    boardEl.appendChild(btn);
+  });
+
+  if (!winner) statusEl.textContent = 'Ходит: ' + (xTurn ? 'X' : 'O');
+  else if (winner === 'draw') statusEl.textContent = 'Ничья!';
+  else statusEl.textContent = 'Победил: ' + winner;
+
+  scoreEl.textContent = `Счёт — X: ${score.X} · O: ${score.O} · Ничьи: ${score.draw}`;
+}
+
+function move(i) {
+  if (cells[i] || winner) return;
+  cells[i] = xTurn ? 'X' : 'O';
+  xTurn = !xTurn;
+
+  for (const line of LINES) {
+    const [a, b, c] = line;
+    if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) {
+      winner = cells[a];
+      winLine = line;
+      score[winner]++;
+      render();
+      return;
+    }
+  }
+
+  if (!cells.includes('')) {
+    winner = 'draw';
+    score.draw++;
+  }
+  render();
+}
+
+function newGame() {
+  cells = Array(9).fill('');
+  xTurn = true;
+  winner = null;
+  winLine = null;
+  render();
+}
+
+document.getElementById('newGame').onclick = newGame;
+document.getElementById('resetScore').onclick = () => {
+  score.X = score.O = score.draw = 0;
+  newGame();
+};
+
+const themeEl = document.getElementById('theme');
+const saved = (() => { try { return localStorage.getItem('pm03.appearance'); } catch { return null; } })();
+const isDark = saved !== 'light';
+document.body.classList.toggle('dark', isDark);
+themeEl.checked = isDark;
+themeEl.onchange = () => {
+  const dark = document.body.classList.toggle('dark');
+  try { localStorage.setItem('pm03.appearance', dark ? 'dark' : 'light'); } catch {}
+};
+
+render();
+</script>
+</body>
+</html>
